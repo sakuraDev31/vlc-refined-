@@ -1,0 +1,59 @@
+name: FrostSoulX Atmos Audio CI
+
+on:
+  push:
+    branches: [master, feat/frostsoulx-atmos]
+    paths:
+      - 'modules/audio_filter/**'
+      - '.github/workflows/frostsoulx-atmos-ci.yml'
+  pull_request:
+    paths:
+      - 'modules/audio_filter/**'
+      - '.github/workflows/frostsoulx-atmos-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  engine-and-plugin-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build and run FrostSoulX ObjectAudioEngine & Immersive tests
+        run: |
+          mkdir -p build_fsx
+          ENGINE_SRCS="
+            modules/audio_filter/frostsoulx_immersive/src/immersive_audio_engine.cpp
+            modules/audio_filter/frostsoulx_immersive/src/dsp/partitioned_convolver.cpp
+            modules/audio_filter/frostsoulx_immersive/src/spatial/ambisonics.cpp
+            modules/audio_filter/frostsoulx_immersive/src/spatial/hrtf.cpp
+            modules/audio_filter/frostsoulx_immersive/src/spatial/spatial_renderer.cpp
+            modules/audio_filter/frostsoulx_immersive/src/spatial/space_profile.cpp
+            modules/audio_filter/frostsoulx_immersive/src/spatial/rir_generator.cpp
+            modules/audio_filter/frostsoulx_immersive/src/spatial/spatial_source.cpp
+            modules/audio_filter/frostsoulx_immersive/src/spatial/object_audio_engine.cpp
+          "
+          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            -Imodules/audio_filter/frostsoulx_immersive/include \
+            $ENGINE_SRCS \
+            modules/audio_filter/frostsoulx_immersive/tests/test_object_audio_engine.cpp \
+            -lm -o build_fsx/test_object
+          ./build_fsx/test_object
+
+          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            -Imodules/audio_filter/frostsoulx_immersive/include \
+            $ENGINE_SRCS \
+            modules/audio_filter/frostsoulx_immersive/tests/test_immersive_audio_engine.cpp \
+            -lm -o build_fsx/test_immersive
+          ./build_fsx/test_immersive
+
+      - name: Verify VLC frostsoulx_atmos module syntax
+        run: |
+          g++ -std=c++17 -fsyntax-only -Wall -Wextra \
+            -Drestrict=__restrict__ \
+            -D'N_(x)=(x)' \
+            -DMODULE_STRING='"frostsoulx_atmos"' \
+            -D__PLUGIN__ -D_REENTRANT \
+            -Iinclude \
+            -Imodules/audio_filter/frostsoulx_immersive/include \
+            modules/audio_filter/channel_mixer/frostsoulx_atmos.cpp
