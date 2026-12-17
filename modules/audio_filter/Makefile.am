@@ -128,6 +128,22 @@ libspatialaudio_plugin_la_LDFLAGS = $(AM_LDFLAGS) $(audio_filter_RPATH)
 EXTRA_LTLIBRARIES += libspatialaudio_plugin.la
 audio_filter_PLUGINS += $(LTLIBspatialaudio)
 
+# FrostSoulX object-based Atmos-style spatial renderer
+libfrostsoulx_atmos_plugin_la_SOURCES = \
+	audio_filter/channel_mixer/frostsoulx_atmos.cpp \
+	audio_filter/frostsoulx_immersive/src/dsp/partitioned_convolver.cpp \
+	audio_filter/frostsoulx_immersive/src/spatial/ambisonics.cpp \
+	audio_filter/frostsoulx_immersive/src/spatial/hrtf.cpp \
+	audio_filter/frostsoulx_immersive/src/spatial/spatial_renderer.cpp \
+	audio_filter/frostsoulx_immersive/src/spatial/space_profile.cpp \
+	audio_filter/frostsoulx_immersive/src/spatial/rir_generator.cpp \
+	audio_filter/frostsoulx_immersive/src/spatial/spatial_source.cpp \
+	audio_filter/frostsoulx_immersive/src/spatial/object_audio_engine.cpp
+libfrostsoulx_atmos_plugin_la_CPPFLAGS = $(AM_CPPFLAGS) -I$(srcdir)/audio_filter/frostsoulx_immersive/include
+libfrostsoulx_atmos_plugin_la_CXXFLAGS = $(AM_CXXFLAGS) -std=c++17
+libfrostsoulx_atmos_plugin_la_LIBADD = $(LIBM)
+audio_filter_PLUGINS += libfrostsoulx_atmos_plugin.la
+
 # Converters
 libaudio_format_plugin_la_SOURCES = audio_filter/converter/format.c
 libaudio_format_plugin_la_CPPFLAGS = $(AM_CPPFLAGS)

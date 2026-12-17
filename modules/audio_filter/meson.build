@@ -232,6 +232,24 @@ vlc_modules += {
     'enabled' : spatial_dep.found(),
 }
 
+vlc_modules += {
+    'name' : 'frostsoulx_atmos',
+    'sources' : files(
+        'channel_mixer/frostsoulx_atmos.cpp',
+        'frostsoulx_immersive/src/dsp/partitioned_convolver.cpp',
+        'frostsoulx_immersive/src/spatial/ambisonics.cpp',
+        'frostsoulx_immersive/src/spatial/hrtf.cpp',
+        'frostsoulx_immersive/src/spatial/spatial_renderer.cpp',
+        'frostsoulx_immersive/src/spatial/space_profile.cpp',
+        'frostsoulx_immersive/src/spatial/rir_generator.cpp',
+        'frostsoulx_immersive/src/spatial/spatial_source.cpp',
+        'frostsoulx_immersive/src/spatial/object_audio_engine.cpp',
+    ),
+    'include_directories' : include_directories('frostsoulx_immersive/include'),
+    'dependencies' : [m_lib],
+    'plugin_dir' : 'audio_filter',
+}
+
 
 ## Converters
 
