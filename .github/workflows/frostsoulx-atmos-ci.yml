@@ -2,54 +2,78 @@ name: FrostSoulX Atmos Audio CI
 
 on:
   push:
-    branches: [master, feat/frostsoulx-atmos]
+    branches:
+      - master
+      - 'feat/**'
     paths:
       - 'modules/audio_filter/**'
       - '.github/workflows/frostsoulx-atmos-ci.yml'
   pull_request:
+    branches:
+      - master
     paths:
       - 'modules/audio_filter/**'
       - '.github/workflows/frostsoulx-atmos-ci.yml'
   workflow_dispatch:
 
 jobs:
-  engine-and-plugin-check:
+  build-and-test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Debug, Release]
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build and run FrostSoulX ObjectAudioEngine & Immersive tests
+      - name: Configure and build FrostSoulX engine (${{ matrix.build_type }})
         run: |
-          mkdir -p build_fsx
-          ENGINE_SRCS="
-            modules/audio_filter/frostsoulx_immersive/src/immersive_audio_engine.cpp
-            modules/audio_filter/frostsoulx_immersive/src/dsp/partitioned_convolver.cpp
-            modules/audio_filter/frostsoulx_immersive/src/spatial/ambisonics.cpp
-            modules/audio_filter/frostsoulx_immersive/src/spatial/hrtf.cpp
-            modules/audio_filter/frostsoulx_immersive/src/spatial/spatial_renderer.cpp
-            modules/audio_filter/frostsoulx_immersive/src/spatial/space_profile.cpp
-            modules/audio_filter/frostsoulx_immersive/src/spatial/rir_generator.cpp
-            modules/audio_filter/frostsoulx_immersive/src/spatial/spatial_source.cpp
-            modules/audio_filter/frostsoulx_immersive/src/spatial/object_audio_engine.cpp
-          "
-          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            -Imodules/audio_filter/frostsoulx_immersive/include \
-            $ENGINE_SRCS \
-            modules/audio_filter/frostsoulx_immersive/tests/test_object_audio_engine.cpp \
-            -lm -o build_fsx/test_object
-          ./build_fsx/test_object
+          cat > build_fsx_cmakelists.txt << 'EOF'
+          cmake_minimum_required(VERSION 3.20)
+          project(frostsoulx_immersive_audio VERSION 1.0.0 LANGUAGES CXX)
+          set(CMAKE_CXX_STANDARD 17)
+          set(CMAKE_CXX_STANDARD_REQUIRED ON)
+          set(CMAKE_CXX_EXTENSIONS OFF)
 
-          g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            -Imodules/audio_filter/frostsoulx_immersive/include \
-            $ENGINE_SRCS \
-            modules/audio_filter/frostsoulx_immersive/tests/test_immersive_audio_engine.cpp \
-            -lm -o build_fsx/test_immersive
-          ./build_fsx/test_immersive
+          add_library(frostsoulx_immersive_audio STATIC
+              modules/audio_filter/frostsoulx_immersive/src/immersive_audio_engine.cpp
+              modules/audio_filter/frostsoulx_immersive/src/dsp/partitioned_convolver.cpp
+              modules/audio_filter/frostsoulx_immersive/src/spatial/ambisonics.cpp
+              modules/audio_filter/frostsoulx_immersive/src/spatial/hrtf.cpp
+              modules/audio_filter/frostsoulx_immersive/src/spatial/spatial_renderer.cpp
+              modules/audio_filter/frostsoulx_immersive/src/spatial/space_profile.cpp
+              modules/audio_filter/frostsoulx_immersive/src/spatial/rir_generator.cpp
+              modules/audio_filter/frostsoulx_immersive/src/spatial/spatial_source.cpp
+              modules/audio_filter/frostsoulx_immersive/src/spatial/object_audio_engine.cpp
+          )
+          target_include_directories(frostsoulx_immersive_audio PUBLIC
+              ${CMAKE_CURRENT_SOURCE_DIR}/modules/audio_filter/frostsoulx_immersive/include
+          )
+          target_compile_options(frostsoulx_immersive_audio PRIVATE -Wall -Wextra -Wpedantic)
 
-      - name: Verify VLC frostsoulx_atmos module syntax
+          enable_testing()
+          foreach(t IN ITEMS test_immersive_audio_engine test_object_audio_engine test_space_acoustics test_space_acoustics_full)
+              add_executable(${t} modules/audio_filter/frostsoulx_immersive/tests/${t}.cpp)
+              target_link_libraries(${t} PRIVATE frostsoulx_immersive_audio m)
+              add_test(NAME ${t} COMMAND ${t})
+          endforeach()
+          EOF
+          cp build_fsx_cmakelists.txt CMakeLists.txt
+          cmake -S . -B build-${{ matrix.build_type }} -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          cmake --build build-${{ matrix.build_type }} --parallel
+
+      - name: Run engine tests (${{ matrix.build_type }})
+        run: ctest --test-dir build-${{ matrix.build_type }} --output-on-failure
+
+      - name: Compile-check VLC frostsoulx_atmos module (${{ matrix.build_type }})
         run: |
-          g++ -std=c++17 -fsyntax-only -Wall -Wextra \
+          OPT_FLAG="-O2"
+          if [ "${{ matrix.build_type }}" = "Debug" ]; then
+            OPT_FLAG="-O0 -g"
+          fi
+          g++ -std=c++17 $OPT_FLAG -fsyntax-only -Wall -Wextra \
             -Drestrict=__restrict__ \
             -D'N_(x)=(x)' \
             -DMODULE_STRING='"frostsoulx_atmos"' \
