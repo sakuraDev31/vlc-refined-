@@ -1,6 +1,7 @@
 #include "frostsoulx/immersive_audio_engine.h"
 
 #include "frostsoulx/dsp/partitioned_convolver.h"
+#include "frostsoulx/dsp/wav_ir_loader.h"
 #include "frostsoulx/rt/rt_types.h"
 #include "frostsoulx/spatial/spatial_renderer.h"
 
@@ -1059,6 +1060,32 @@ void ImmersiveAudioEngine::setIrLength(std::size_t taps) noexcept {
 void ImmersiveAudioEngine::setReflectionDensity(float density) noexcept {
     impl_->reflectionDensity = std::clamp(density, 0.0f, 1.0f);
     impl_->reloadBrir();
+}
+
+bool ImmersiveAudioEngine::loadCustomIrWav(const std::string& path, std::string* errorOut) noexcept {
+    if (!impl_->prepared || impl_->sampleRate <= 0) {
+        if (errorOut) *errorOut = "Engine not prepared";
+        return false;
+    }
+    try {
+        dsp::ImpulseResponseData ir;
+        if (!dsp::loadWavImpulseResponse(path, static_cast<double>(impl_->sampleRate), ir, 4.0f, 0.35f, errorOut)) {
+            return false;
+        }
+        impl_->activeBrir.left = ir.ll;
+        impl_->activeBrir.right = ir.rr;
+        impl_->activeBrir.sampleRate = ir.sampleRate;
+        impl_->activeBrir.taps = ir.taps;
+        impl_->activeBrir.normalizationGain = ir.appliedGain;
+        if (impl_->fullConvolutionReady) {
+            impl_->convLeft.loadIr(ir.ll.data(), ir.taps);
+            impl_->convRight.loadIr(ir.rr.data(), ir.taps);
+        }
+        return true;
+    } catch (...) {
+        if (errorOut) *errorOut = "Exception while loading WAV IR";
+        return false;
+    }
 }
 
 const spatial::SpaceProfile& ImmersiveAudioEngine::activeSpaceProfile() const noexcept {

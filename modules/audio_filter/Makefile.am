@@ -132,6 +132,7 @@ audio_filter_PLUGINS += $(LTLIBspatialaudio)
 libfrostsoulx_atmos_plugin_la_SOURCES = \
 	audio_filter/channel_mixer/frostsoulx_atmos.cpp \
 	audio_filter/frostsoulx_immersive/src/dsp/partitioned_convolver.cpp \
+	audio_filter/frostsoulx_immersive/src/dsp/wav_ir_loader.cpp \
 	audio_filter/frostsoulx_immersive/src/spatial/ambisonics.cpp \
 	audio_filter/frostsoulx_immersive/src/spatial/hrtf.cpp \
 	audio_filter/frostsoulx_immersive/src/spatial/spatial_renderer.cpp \

@@ -237,6 +237,7 @@ vlc_modules += {
     'sources' : files(
         'channel_mixer/frostsoulx_atmos.cpp',
         'frostsoulx_immersive/src/dsp/partitioned_convolver.cpp',
+        'frostsoulx_immersive/src/dsp/wav_ir_loader.cpp',
         'frostsoulx_immersive/src/spatial/ambisonics.cpp',
         'frostsoulx_immersive/src/spatial/hrtf.cpp',
         'frostsoulx_immersive/src/spatial/spatial_renderer.cpp',

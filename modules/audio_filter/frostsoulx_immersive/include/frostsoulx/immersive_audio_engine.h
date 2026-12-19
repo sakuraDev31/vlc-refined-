@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <memory>
+#include <string>
 
 #include "frostsoulx/spatial/rir_generator.h"
 #include "frostsoulx/spatial/space_profile.h"
@@ -108,6 +109,7 @@ public:
     void setTrajectoryPosition(float timeSeconds) noexcept;
     void setIrLength(std::size_t taps) noexcept;
     void setReflectionDensity(float density) noexcept;
+    bool loadCustomIrWav(const std::string& path, std::string* errorOut = nullptr) noexcept;
 
     const spatial::SpaceProfile& activeSpaceProfile() const noexcept;
     const spatial::StereoBrir& activeBrir() const noexcept;
